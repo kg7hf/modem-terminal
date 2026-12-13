@@ -33,7 +33,7 @@ repositories continue to develop.
 git clone https://github.com/kg7hf/modem-core.git CORE_SOURCE
 git -C CORE_SOURCE checkout --detach 066305602abefad3599f15b6dbbbc1760db6f089
 git clone https://github.com/kg7hf/radio-control.git RADIO_SOURCE
-git -C RADIO_SOURCE checkout --detach bc49d42215d5684ddface104c1affed7c67922fd
+git -C RADIO_SOURCE checkout --detach d525c0f48e4677a3689ad046e6f09810e2899174
 ```
 
 These are public commit identities, not private repository pins. Keep the selected

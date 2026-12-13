@@ -241,8 +241,8 @@ private:
             break;
         }
         case 0xF7U:
-            // Bit 7 is 1 while receiving, bit 5 is 1 while split is off; the rest read 1.
-            queue(static_cast<std::uint8_t>(0x5FU | (mTransmit ? 0x00U : 0x80U) | (mSplit ? 0x00U : 0x20U)));
+            // FF in receive. In TX bit 7 is clear and bit 5 is set while split is on.
+            queue(mTransmit ? static_cast<std::uint8_t>(0x5FU | (mSplit ? 0x20U : 0x00U)) : 0xFFU);
             break;
         case 0xBBU:
         {
