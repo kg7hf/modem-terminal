@@ -1,0 +1,70 @@
+# modem-terminal static analysis: identifier naming (the owner's naming rules).
+#
+#  - No identifier of ours starts or ends with '_'. clang-tidy rejects an edge '_' beyond the
+#    configured prefix for every kind listed here, including the aNy_CasE ones, so types,
+#    functions, parameters, locals, namespaces and macros are checked for that alone.
+#  - Private and protected data members: 'm' + CamelCase of the snake words
+#    (burst_overflows -> mBurstOverflows). Accessors and constructor parameters keep the plain
+#    snake name.
+#  - Public data members, static members, constants and constexpr variables: plain
+#    snake_case with no prefix.
+#  - Enumerators: plain names, checked for an edge '_' only (aNy_CasE), the same rule as the
+#    core, whose unit-tag enumerators keep their SI case (Hz, kHz, dBm).
+#  - _WIN32_WINNT and _UNICODE are Windows SDK / CRT opt-in switches that we #define; exempt.
+#  - -Wreserved-identifier (ExtraArgs), as in the core's config, reports __x, _Upper, a global
+#    _x, a name with '__' anywhere, and a spaced literal operator whose suffix is _Upper
+#    (operator"" _Hz). Its macro half, -Wreserved-macro-identifier, is turned back off. It
+#    has no exemption list, so it would flag the two switches above. Macros stay covered by
+#    MacroDefinitionCase, which rejects an edge '_' and holds the exemption.
+#  - -Wno-error (ExtraArgs) undoes the build's -Werror, which every compile-database entry
+#    carries. Without it, any compiler warning clang raises but GCC does not (an unused
+#    constant, say) is an error that fails the run whatever Checks says. With it, the Checks
+#    filter drops those warnings, and WarningsAsErrors still makes both checks errors.
+#  - Only the terminal's own sources are checked; the installed ModemCore headers are not.
+#    find_package hands the package's include directory to the compiler as -isystem, and
+#    clang-tidy does not report in system headers (SystemHeaders stays off). The header
+#    filter below is not anchored to this tree, so if the package is ever included without
+#    -isystem (CMAKE_NO_SYSTEM_FROM_IMPORTED, say), its install prefix must not contain an
+#    app, os, platform or tests directory; the core's own headers would then be checked.
+#
+# The tree has no findings, so both checks are errors: a new violation fails the run. Run it
+# over a compile database from the repo root or an in-tree build directory (build*/), e.g.
+# clang-tidy -p <build-dir> <file>. clang-tidy 19 takes the header filter from the
+# .clang-tidy above the directory it runs in, not above the file it checks. Run from anywhere
+# else, no header is checked, and a violation in one passes.
+---
+Checks: '-*,readability-identifier-naming,clang-diagnostic-reserved-identifier'
+WarningsAsErrors: 'readability-identifier-naming,clang-diagnostic-reserved-identifier'
+HeaderFilterRegex: '.*[/\\](app|os|platform|tests)[/\\].*'
+# Vendor findings are not terminal-maintained work. Keep imported package and
+# system headers quiet, including dependencies with their own app/tests trees.
+ExcludeHeaderFilterRegex: '.*[/\\]([Tt][Hh][Ii][Rr][Dd]_[Pp][Aa][Rr][Tt][Yy]|_[Dd][Ee][Pp][Ss]|[Tt][Ii][Nn][Yy][Uu][Ss][Bb]|[Nn][Xx][Pp]|[Ss][Tt][Mm]|[Hh][Ff][Ss][Ii][Mm][Uu][Ll][Aa][Tt][Oo][Rr]|[Pp][Aa][Tt][Hh][Ss][Ii][Mm]|[Cc][Aa][Tt][Cc][Hh]2)[/\\].*'
+SystemHeaders: false
+ExtraArgs: ['-Wreserved-identifier', '-Wno-reserved-macro-identifier', '-Wno-error']
+CheckOptions:
+  readability-identifier-naming.PrivateMemberPrefix: 'm'
+  readability-identifier-naming.PrivateMemberCase: CamelCase
+  readability-identifier-naming.ProtectedMemberPrefix: 'm'
+  readability-identifier-naming.ProtectedMemberCase: CamelCase
+  readability-identifier-naming.PublicMemberCase: lower_case
+  readability-identifier-naming.ClassMemberCase: lower_case
+  readability-identifier-naming.ClassConstantCase: lower_case
+  readability-identifier-naming.ConstexprVariableCase: lower_case
+  readability-identifier-naming.GlobalConstantCase: lower_case
+  readability-identifier-naming.StaticConstantCase: lower_case
+  readability-identifier-naming.EnumConstantCase: aNy_CasE
+  readability-identifier-naming.MemberCase: aNy_CasE
+  readability-identifier-naming.VariableCase: aNy_CasE
+  readability-identifier-naming.ParameterCase: aNy_CasE
+  readability-identifier-naming.FunctionCase: aNy_CasE
+  readability-identifier-naming.ClassCase: aNy_CasE
+  readability-identifier-naming.StructCase: aNy_CasE
+  readability-identifier-naming.UnionCase: aNy_CasE
+  readability-identifier-naming.EnumCase: aNy_CasE
+  readability-identifier-naming.TypeAliasCase: aNy_CasE
+  readability-identifier-naming.TypedefCase: aNy_CasE
+  readability-identifier-naming.TemplateParameterCase: aNy_CasE
+  readability-identifier-naming.ConceptCase: aNy_CasE
+  readability-identifier-naming.NamespaceCase: aNy_CasE
+  readability-identifier-naming.MacroDefinitionCase: aNy_CasE
+  readability-identifier-naming.MacroDefinitionIgnoredRegexp: '^_(WIN32_WINNT|UNICODE)$'

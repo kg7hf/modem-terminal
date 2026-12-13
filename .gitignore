@@ -1,0 +1,9 @@
+# Build output
+/build*/
+
+# Editor / OS
+.vscode/
+*.user
+.DS_Store
+Thumbs.db
+__pycache__/

@@ -1,0 +1,28 @@
+{
+  "package": "m141-ion2g-call-v1",
+  "published": false,
+  "archive_size": 3686338,
+  "archive_sha256": "c45f46ab64d7dad6e46e8ad4287b2b1f917383f87783357c8c5d35c95be37c74",
+  "members": {
+    "m141-ion2g-call-v1/COPYING": {
+      "size": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "m141-ion2g-call-v1/INDEX.sha256": {
+      "size": 326,
+      "sha256": "5a003f87000e7ffe4fd80ab03df8d2eb39fe4bbfe7d70fe20e906ecc2880739b"
+    },
+    "m141-ion2g-call-v1/README.md": {
+      "size": 2087,
+      "sha256": "005f6735569bb45a8e1fe36b95eb958796a68382bf3cf11b1eb0dd18c9149746"
+    },
+    "m141-ion2g-call-v1/ion2g-call-48000-mono-le.raw": {
+      "size": 1824000,
+      "sha256": "427f1c643253e55d02da38a84b26ad8e35ed95f2253f8a3844960fae6d8e9605"
+    },
+    "m141-ion2g-call-v1/ion2g-call.wav": {
+      "size": 1824044,
+      "sha256": "0074c233fe0f53ce6f865efd384a0fa585032aabced5195e732df1bf919f4eaa"
+    }
+  }
+}

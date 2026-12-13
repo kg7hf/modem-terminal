@@ -1,0 +1,34 @@
+#pragma once
+
+#include <string>
+
+// Release keeps the delivered factory. Debug uses a distinct factory so the
+// existing registry rejects the other CRT/STL ABI before calling into a DLL.
+#if defined(MODEM_TERMINAL_DEVELOPMENT_DEBUG) && MODEM_TERMINAL_DEVELOPMENT_DEBUG
+#define MODEM_TERMINAL_MODULE_FACTORY @TERMINAL_MODULE_FACTORY@_msvc194435215_mdd_iterator2
+#else
+#define MODEM_TERMINAL_MODULE_FACTORY @TERMINAL_MODULE_FACTORY@
+#endif
+
+#if defined(_WIN32)
+#if !defined(_MSC_FULL_VER) || _MSC_FULL_VER != 194435215 || !defined(_DLL)
+#error "Rebuild the whole terminal package with MSVC 19.44.35215 and its shared CRT."
+#endif
+#if defined(MODEM_TERMINAL_DEVELOPMENT_DEBUG) && MODEM_TERMINAL_DEVELOPMENT_DEBUG
+#ifndef _DEBUG
+#error "The Debug workspace requires the shared Debug CRT (/MDd)."
+#endif
+static_assert(_ITERATOR_DEBUG_LEVEL == 2, "The Debug workspace requires iterator debug level two.");
+#else
+#if defined(_DEBUG)
+#error "Rebuild the whole terminal package with MSVC 19.44.35215 and the shared Release CRT."
+#endif
+static_assert(_ITERATOR_DEBUG_LEVEL == 0, "The coordinated Release package uses iterator debug level zero.");
+#endif
+#elif defined(__linux__)
+#if !defined(__GNUC__) || __GNUC__ != 14 || __GNUC_MINOR__ != 2 || __GNUC_PATCHLEVEL__ != 0
+#error "Rebuild the whole terminal package with GCC 14.2.0."
+#endif
+static_assert(_GLIBCXX_RELEASE == 14 && _GLIBCXX_USE_CXX11_ABI == 1,
+              "Use the matching GCC 14 shared libstdc++ and its C++11 ABI.");
+#endif
