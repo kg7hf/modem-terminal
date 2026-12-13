@@ -31,7 +31,7 @@ substitute the repository's default branch while that change is awaiting merge.
 
 ```sh
 git clone https://github.com/kg7hf/modem-core.git CORE_SOURCE
-git -C CORE_SOURCE checkout --detach 304026bcfe2a0884f365205920c5c71ba95e5aa2
+git -C CORE_SOURCE checkout --detach 8836840f692331fb287f5e6d854e7fbc18f37f8f
 git clone https://github.com/kg7hf/radio-control.git RADIO_SOURCE
 git -C RADIO_SOURCE checkout --detach 5a0c58067ae4c935d3b5010ed40d806f4d2e469e
 ```
