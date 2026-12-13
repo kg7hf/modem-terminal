@@ -419,7 +419,8 @@ TEST_CASE("A faded continuation inside a repeated sounding keeps the later clean
 {
     // The receiver keeps tracker alignment for a sounding. A one-word
     // fade can flush an earlier repetition while a later whole chain is
-    // still coming. Both complete identities must be observed.
+    // still coming. Preserve the first confirmed identity; the final isolated
+    // 12-character chain has no fill or following lead to confirm its end.
     FrameCapture capture;
     ProtocolCapture protocol;
     AleReceiveDecoder decoder;
@@ -448,7 +449,41 @@ TEST_CASE("A faded continuation inside a repeated sounding keeps the later clean
             ++complete_identities;
         }
     }
-    CHECK(complete_identities >= 2U);
+    CHECK(complete_identities == 1U);
+    REQUIRE(capture.count == 2U);
+    CHECK(capture.frames[0].kind == AleObservationKind::sounding);
+    CHECK(capture.frames[0].detail.origin_complete);
+    CHECK(capture.frames[1].kind == AleObservationKind::partial_frame);
+    CHECK(std::string_view{capture.frames[1].origin.data()} == "KG7HFSTATION");
+    CHECK_FALSE(capture.frames[1].detail.origin_complete);
+    CHECK(protocol.count == 1U);
+}
+
+TEST_CASE("A sounding with its final continuation faded stays partial in the terminal", "[ale-terminal][ale-p01]")
+{
+    for (const auto type : {Ale2GWordType::tis, Ale2GWordType::twas})
+    {
+        CAPTURE(static_cast<unsigned>(type));
+        FrameCapture capture;
+        ProtocolCapture protocol;
+        AleReceiveDecoder decoder;
+        REQUIRE(decoder.open({1U, 1U}, capture, 1U, &protocol).is_ok());
+        Ale2GFrame sounding{};
+        REQUIRE(ale_build_sounding(sounding, type, "N4TCW", 1U).is_ok());
+        auto audio = rendered_burst(sounding);
+        constexpr std::size_t word_samples = ale_symbols_per_word * ale_samples_per_symbol;
+        REQUIRE(audio.size() == 2U * word_samples);
+        std::fill(audio.begin() + static_cast<std::ptrdiff_t>(word_samples), audio.end(), 0.0F);
+        feed_decoder(decoder, audio);
+        const std::vector<float> drain(2U * AleReceiveDecoder::sample_rate_hz, 0.0F);
+        feed_decoder(decoder, drain);
+        REQUIRE(decoder.finish().is_ok());
+        REQUIRE(capture.count == 1U);
+        CHECK(capture.frames[0].kind == AleObservationKind::partial_frame);
+        CHECK(std::string_view{capture.frames[0].origin.data()} == "N4T");
+        CHECK_FALSE(capture.frames[0].detail.origin_complete);
+        CHECK(protocol.count == 0U);
+    }
 }
 
 // Per-channel noise baseline: deterministic white noise at a channel's own
