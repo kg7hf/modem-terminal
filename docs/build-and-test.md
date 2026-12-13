@@ -26,14 +26,14 @@ M110 serial-tone implementation remains a separate package.
 ## Dependencies
 
 Use these public source repositories and exact revisions for this terminal release.
-The core revision is available on its public release-preparation branch; do not
-substitute the repository's default branch while that change is awaiting merge.
+The immutable revisions below keep the source inputs reproducible as the
+repositories continue to develop.
 
 ```sh
 git clone https://github.com/kg7hf/modem-core.git CORE_SOURCE
-git -C CORE_SOURCE checkout --detach 9d333b2ed749ea12702083eef3abd5f9b14640b4
+git -C CORE_SOURCE checkout --detach 066305602abefad3599f15b6dbbbc1760db6f089
 git clone https://github.com/kg7hf/radio-control.git RADIO_SOURCE
-git -C RADIO_SOURCE checkout --detach 5a0c58067ae4c935d3b5010ed40d806f4d2e469e
+git -C RADIO_SOURCE checkout --detach bc49d42215d5684ddface104c1affed7c67922fd
 ```
 
 These are public commit identities, not private repository pins. Keep the selected
