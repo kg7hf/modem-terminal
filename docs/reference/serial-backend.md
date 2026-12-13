@@ -7,6 +7,18 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 The Windows serial provider implements the shared station interface. The board owns audio, radio and station execution; the PC owns presentation, history and reporting.
 
+## Connect and reset
+
+The Windows provider opens with DTR and RTS low at 115200 8N1, without hardware
+flow control. Reset lowers DTR then RTS, waits 100 ms, purges both directions,
+then raises DTR followed by RTS. A failed control or purge call fails reset;
+the client closes the port and sends no Hello. CDC uses DTR and ignores RTS;
+a UART station without DTR can use RTS as its reset signal. CDC acknowledges
+the low reset boundary; UART has no such acknowledgement and uses the fixed
+settle followed by the TransportReady/Hello epoch check. Neither line means PTT
+or processor reset. See [remote serial control](remote-serial-control.md) for
+the API, Windows call sequence, error handling and software tests.
+
 ## Request completion and detach
 
 Session termination invokes the modem's controller-loss handling. Under policy 3 this stops receive, scan and link activity and holds TX until explicit resume. An individual request timeout therefore retires the request without closing the session. Hardware behavior still requires verification with the selected firmware and board.

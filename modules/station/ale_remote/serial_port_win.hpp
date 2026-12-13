@@ -8,11 +8,13 @@
 // The Windows serial port under the remote station provider.
 //
 // 50K view: one COM port opened exclusively, with the transport-reset handshake
-// the ALE1 wire reference requires before any frame: DTR low, a purge of both
-// directions, DTR high. Reads and writes never wait for the modem.
+// the ALE1 wire reference requires before any frame: DTR and RTS low, a purge of both
+// directions, DTR and RTS high. Reads and writes never wait for the modem.
 //
 // Detailed view: the port is opened with no sharing, 115200 8N1 (the rate does not
-// matter to a USB CDC modem), no flow control and RTS low. Reads return at once with
+// matter to a USB CDC modem), no flow control and both control lines initially low.
+// RTS mirrors DTR because UART stations such as SK-AM64 carry RTS but no DTR;
+// CDC stations ignore RTS. Neither line means radio PTT or processor reset. Reads return at once with
 // whatever has arrived. A write is given a short timeout and reports how much was
 // taken, so the caller keeps the rest. A failed read or write marks the port failed
 // and the owner closes it; nothing is retried here.
@@ -21,6 +23,7 @@
 // "hello" switch and pass bytes along, and has no idea what they mean.
 
 #include "modules/station/ale_remote/remote_client.hpp"
+#include "modules/station/ale_remote/serial_port_win_api.hpp"
 
 #include <array>
 #include <string>
@@ -32,6 +35,9 @@ class WinSerialPort final : public SerialTransport
 {
 public:
     WinSerialPort() noexcept = default;
+    // Internal platform-call seam: every supplied function must be valid. The
+    // table is copied; normal construction uses the actual Win32 functions.
+    explicit WinSerialPort(WinSerialApi api) noexcept : mApi(api) {}
     ~WinSerialPort() noexcept;
     WinSerialPort(const WinSerialPort&) = delete;
     WinSerialPort& operator=(const WinSerialPort&) = delete;
@@ -45,6 +51,7 @@ public:
 
 private:
     void set_error(std::string_view text, unsigned long code) noexcept;
+    WinSerialApi mApi{};
     void* mHandle{};
     std::array<char, 160U> mError{};
 };

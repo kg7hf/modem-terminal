@@ -23,3 +23,12 @@ if(TARGET terminal_ale_remote_station_module)
         DISCOVERY_MODE PRE_TEST
         ADD_TAGS_AS_LABELS)
 endif()
+
+if(WIN32)
+    # Real port implementation, with Win32 calls replaced: no physical COM port.
+    add_executable(remote_serial_port_tests serial_port_win_tests.cpp
+        "${PROJECT_SOURCE_DIR}/modules/station/ale_remote/serial_port_win.cpp")
+    target_link_libraries(remote_serial_port_tests PRIVATE ModemTerminal::RemoteClient modem_project_options Catch2::Catch2WithMain)
+    catch_discover_tests(remote_serial_port_tests TEST_PREFIX "remote-serial: "
+        DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS)
+endif()

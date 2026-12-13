@@ -22,8 +22,8 @@ namespace modem_app::remote
 namespace
 {
 
-// The pause that lets the DTR-low control transfer finish before the purge.
-constexpr DWORD dtr_low_settle_ms = 100U;
+// The pause that lets both low control transfers finish before the purge.
+constexpr DWORD control_low_settle_ms = 100U;
 
 HANDLE as_handle(void* value) noexcept
 {
@@ -49,19 +49,19 @@ bool WinSerialPort::open(std::string_view port) noexcept
     // Ports above COM9 need the device namespace prefix; it is harmless below.
     std::array<char, 64U> path{};
     std::snprintf(path.data(), path.size(), "\\\\.\\%.*s", static_cast<int>(std::min<std::size_t>(port.size(), 32U)), port.data());
-    const HANDLE handle = CreateFileA(path.data(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    const HANDLE handle = mApi.CreateFileA(path.data(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (handle == INVALID_HANDLE_VALUE)
     {
-        const auto code = GetLastError();
+        const auto code = mApi.GetLastError();
         set_error(code == ERROR_ACCESS_DENIED ? "The port is in use by another program" : (code == ERROR_FILE_NOT_FOUND ? "The port does not exist" : "The port could not be opened"), code);
         return false;
     }
     mHandle = handle;
     DCB dcb{};
     dcb.DCBlength = sizeof(dcb);
-    if (!GetCommState(handle, &dcb))
+    if (!mApi.GetCommState(handle, &dcb))
     {
-        set_error("The port's state could not be read", GetLastError());
+        set_error("The port's state could not be read", mApi.GetLastError());
         close();
         return false;
     }
@@ -75,15 +75,15 @@ bool WinSerialPort::open(std::string_view port) noexcept
     dcb.fOutxDsrFlow = FALSE;
     dcb.fDsrSensitivity = FALSE;
     dcb.fDtrControl = DTR_CONTROL_DISABLE; // Driven by reset() only.
-    dcb.fRtsControl = RTS_CONTROL_DISABLE; // RTS is not part of the protocol.
+    dcb.fRtsControl = RTS_CONTROL_DISABLE; // Mirrors DTR for UART stations without a DTR wire.
     dcb.fOutX = FALSE;
     dcb.fInX = FALSE;
     dcb.fErrorChar = FALSE;
     dcb.fNull = FALSE;
     dcb.fAbortOnError = FALSE;
-    if (!SetCommState(handle, &dcb))
+    if (!mApi.SetCommState(handle, &dcb))
     {
-        set_error("The port could not be configured", GetLastError());
+        set_error("The port could not be configured", mApi.GetLastError());
         close();
         return false;
     }
@@ -93,13 +93,13 @@ bool WinSerialPort::open(std::string_view port) noexcept
     timeouts.ReadTotalTimeoutConstant = 0;
     timeouts.WriteTotalTimeoutMultiplier = 0;
     timeouts.WriteTotalTimeoutConstant = 100;
-    if (!SetCommTimeouts(handle, &timeouts))
+    if (!mApi.SetCommTimeouts(handle, &timeouts))
     {
-        set_error("The port's timeouts could not be set", GetLastError());
+        set_error("The port's timeouts could not be set", mApi.GetLastError());
         close();
         return false;
     }
-    static_cast<void>(SetupComm(handle, 32768U, 32768U));
+    static_cast<void>(mApi.SetupComm(handle, 32768U, 32768U));
     return true;
 }
 
@@ -111,20 +111,30 @@ bool WinSerialPort::reset() noexcept
         return false;
     }
     const HANDLE handle = as_handle(mHandle);
-    if (!EscapeCommFunction(handle, CLRDTR))
+    if (!mApi.EscapeCommFunction(handle, CLRDTR))
     {
-        set_error("DTR could not be lowered", GetLastError());
+        set_error("DTR could not be lowered", mApi.GetLastError());
         return false;
     }
-    Sleep(dtr_low_settle_ms);
-    if (!PurgeComm(handle, PURGE_RXCLEAR | PURGE_TXCLEAR | PURGE_RXABORT | PURGE_TXABORT))
+    if (!mApi.EscapeCommFunction(handle, CLRRTS))
     {
-        set_error("The port could not be purged", GetLastError());
+        set_error("RTS could not be lowered", mApi.GetLastError());
         return false;
     }
-    if (!EscapeCommFunction(handle, SETDTR))
+    mApi.Sleep(control_low_settle_ms);
+    if (!mApi.PurgeComm(handle, PURGE_RXCLEAR | PURGE_TXCLEAR | PURGE_RXABORT | PURGE_TXABORT))
     {
-        set_error("DTR could not be raised", GetLastError());
+        set_error("The port could not be purged", mApi.GetLastError());
+        return false;
+    }
+    if (!mApi.EscapeCommFunction(handle, SETDTR))
+    {
+        set_error("DTR could not be raised", mApi.GetLastError());
+        return false;
+    }
+    if (!mApi.EscapeCommFunction(handle, SETRTS))
+    {
+        set_error("RTS could not be raised", mApi.GetLastError());
         return false;
     }
     return true;
@@ -137,9 +147,9 @@ SerialTransport::Transfer WinSerialPort::read(std::span<std::byte> out) noexcept
         return {0U, false};
     }
     DWORD got = 0U;
-    if (!ReadFile(as_handle(mHandle), out.data(), static_cast<DWORD>(out.size()), &got, nullptr))
+    if (!mApi.ReadFile(as_handle(mHandle), out.data(), static_cast<DWORD>(out.size()), &got, nullptr))
     {
-        set_error("The port could not be read", GetLastError());
+        set_error("The port could not be read", mApi.GetLastError());
         return {0U, false};
     }
     return {got, true};
@@ -152,9 +162,9 @@ SerialTransport::Transfer WinSerialPort::write(std::span<const std::byte> data) 
         return {0U, false};
     }
     DWORD put = 0U;
-    if (!WriteFile(as_handle(mHandle), data.data(), static_cast<DWORD>(data.size()), &put, nullptr))
+    if (!mApi.WriteFile(as_handle(mHandle), data.data(), static_cast<DWORD>(data.size()), &put, nullptr))
     {
-        set_error("The port could not be written", GetLastError());
+        set_error("The port could not be written", mApi.GetLastError());
         return {0U, false};
     }
     return {put, true};
@@ -164,8 +174,8 @@ void WinSerialPort::close() noexcept
 {
     if (mHandle != nullptr)
     {
-        // Leave DTR as it is: closing the port is not a station or processor reset.
-        CloseHandle(as_handle(mHandle));
+        // Leave DTR and RTS as they are: closing the port is not a station or processor reset.
+        mApi.CloseHandle(as_handle(mHandle));
         mHandle = nullptr;
     }
 }

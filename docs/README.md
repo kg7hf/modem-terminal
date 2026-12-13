@@ -22,6 +22,8 @@ examples alongside the maintained headers and tests:
   settings, events, version negotiation and worked byte vectors.
 - [Serial backend and saved preferences](reference/serial-backend.md): request
   deadlines, controller loss, cleanup before disconnect and failed saves.
+- [Remote serial control](reference/remote-serial-control.md): DTR/RTS reset
+  ordering, Windows errors, UART/CDC boundaries and software tests.
 - [Portable codec integration](reference/portable-build.md): Qt-free targets and
   how another CMake application includes the codec.
 

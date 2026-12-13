@@ -33,6 +33,12 @@ reads station state/settings. Read the displayed identity before applying
 settings. A matching profile means the compared settings match; it is not a
 claim that receive is running or that a radio is connected.
 
+The Windows transport uses 115200 8N1 with no hardware flow control. It mirrors
+DTR on RTS during transport reset, allowing a UART board without a DTR wire to
+use RTS instead; USB CDC boards ignore RTS. For the SK-AM64, select the CP2105
+Enhanced port (COM15 on one bench PC, not a fixed port). Neither line keys the
+radio or resets its processor. See [remote serial control](reference/remote-serial-control.md).
+
 If the board reports a controller-loss hold, use **Resume after connection
 loss**. This is separate from Resume scan: it clears the loss hold under the
 board's selected policy. Reconnection does not silently clear an operator's
