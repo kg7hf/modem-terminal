@@ -31,7 +31,7 @@ repositories continue to develop.
 
 ```sh
 git clone https://github.com/kg7hf/modem-core.git CORE_SOURCE
-git -C CORE_SOURCE checkout --detach e12e6460b83b9d9a9f49a8ffb44ed39d8cbb72c9
+git -C CORE_SOURCE checkout --detach 755155f8564eb339c20cdf3dba18741e38aa7bc3
 git clone https://github.com/kg7hf/radio-control.git RADIO_SOURCE
 git -C RADIO_SOURCE checkout --detach d525c0f48e4677a3689ad046e6f09810e2899174
 ```
